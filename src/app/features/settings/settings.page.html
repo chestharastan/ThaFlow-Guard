@@ -1,0 +1,104 @@
+<page-header title="Settings" subtitle="For this computer only." />
+
+@if (settings.error(); as err) {
+  <div class="card"><ui-error title="Settings unavailable" [message]="err" (retry)="load()" /></div>
+} @else if (!settings.data()) {
+  <div class="card"><ui-loading /></div>
+} @else {
+  @let s = settings.data()!;
+  <div class="grid g-main">
+    <div class="col">
+      <div class="card pad">
+        <h2>Appearance</h2>
+        <div class="row-set" style="justify-content:space-between">
+          <span>Theme</span>
+          <div class="seg" role="group" aria-label="Theme">
+            <button type="button" [class.on]="theme.choice() === 'system'" (click)="setTheme('system')"><ui-icon name="monitor" size="s" /> System</button>
+            <button type="button" [class.on]="theme.choice() === 'light'" (click)="setTheme('light')"><ui-icon name="sun" size="s" /> Light</button>
+            <button type="button" [class.on]="theme.choice() === 'dark'" (click)="setTheme('dark')"><ui-icon name="moon" size="s" /> Dark</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2>Monitoring</h2>
+        <p class="mut">What happens to a chat the first time ThaFlow Guard sees it.</p>
+        <div class="field">
+          <label>New chats</label>
+          <div class="tiers" role="radiogroup" aria-label="Default chat policy">
+            <button type="button" class="tier" [class.on]="s.defaultChatPolicy === 'monitor'" role="radio" [attr.aria-checked]="s.defaultChatPolicy === 'monitor'" (click)="setPolicy('monitor')"><b>Monitor</b><span>Inspect new messages right away</span></button>
+            <button type="button" class="tier" [class.on]="s.defaultChatPolicy === 'ignore'" role="radio" [attr.aria-checked]="s.defaultChatPolicy === 'ignore'" (click)="setPolicy('ignore')"><b>Ignore</b><span>List it, inspect nothing until you opt in</span></button>
+            <button type="button" class="tier" [class.on]="s.defaultChatPolicy === 'hide'" role="radio" [attr.aria-checked]="s.defaultChatPolicy === 'hide'" (click)="setPolicy('hide')"><b>Hide</b><span>Keep it out of the list entirely</span></button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" [checked]="s.startMonitoringOnLaunch" (change)="toggle('startMonitoringOnLaunch')"><div><b>Start monitoring on launch</b><span>Resume inspection as soon as the app opens and Telegram reconnects.</span></div></label>
+        <label class="check"><input type="checkbox" [checked]="s.downloadForScanning" (change)="toggle('downloadForScanning')"><div><b>Download attachments for scanning</b><span>Needed to hash files, detect their real type and run YARA. Clean copies are deleted after the scan.</span></div></label>
+        <div class="field" style="margin-top:12px">
+          <label for="maxsize">Largest file to download</label>
+          <div class="sel" style="max-width:220px"><input id="maxsize" type="number" min="1" max="2048" [ngModel]="s.maxFileSizeMb" (change)="setMaxSize($any($event.target).value)" [disabled]="!s.downloadForScanning"><span class="mut" style="align-self:center">MB</span></div>
+          <span class="hint">Bigger attachments are judged by name and declared type only and marked "not inspected".</span>
+        </div>
+        <label class="check"><input type="checkbox" [checked]="s.yaraEnabled" (change)="toggle('yaraEnabled')" [disabled]="info() && !info()!.yaraAvailable"><div><b>YARA rules</b><span>{{ info()?.yaraAvailable === false ? 'Not available in this build.' : 'Built-in rules for droppers, session stealers, macro documents, HTML smuggling and the EICAR test file.' }}</span></div></label>
+      </div>
+
+      <div class="card pad">
+        <h2>Notifications</h2>
+        <label class="check"><input type="checkbox" [checked]="s.notifyOnMalicious" (change)="toggle('notifyOnMalicious')"><div><b>Malicious content</b><span>Desktop notification for confirmed threats.</span></div></label>
+        <label class="check"><input type="checkbox" [checked]="s.notifyOnSuspicious" (change)="toggle('notifyOnSuspicious')"><div><b>Suspicious content</b><span>Desktop notification for things worth a second look.</span></div></label>
+        <label class="check"><input type="checkbox" [checked]="s.autoQuarantineMalicious" (change)="toggle('autoQuarantineMalicious')"><div><b>Quarantine malicious downloads automatically</b><span>Move them to the vault the moment they are confirmed.</span></div></label>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card pad">
+        <div class="sechead"><h2>Telegram API</h2><span class="grow"></span>
+          @if (apiConfigured()) { <span class="badge ok"><ui-icon name="check" size="s" /> Configured</span> } @else { <span class="badge warn">Missing</span> }
+        </div>
+        <p class="mut" style="margin-bottom:14px">Telegram requires an API ID and hash for every third-party client. Create them once at my.telegram.org under "API development tools". They are stored in ThaFlow Guard's local database and never shown again.</p>
+        <form (submit)="saveApi($event)">
+          <div class="field">
+            <label for="api_id">API ID</label>
+            <div class="sel"><input id="api_id" name="apiId" inputmode="numeric" autocomplete="off" [ngModel]="apiId()" (ngModelChange)="apiId.set($event)" placeholder="1234567" [disabled]="apiBusy()"></div>
+          </div>
+          <div class="field">
+            <label for="api_hash">API hash</label>
+            <div class="sel"><input id="api_hash" name="apiHash" type="password" autocomplete="off" spellcheck="false" [ngModel]="apiHash()" (ngModelChange)="apiHash.set($event)" placeholder="32 hexadecimal characters" [disabled]="apiBusy()"></div>
+          </div>
+          @if (apiError()) { <div class="note bad" role="alert"><ui-icon name="alert" /><span>{{ apiError() }}</span></div> }
+          <div class="btnrow" style="margin-top:12px">
+            <button class="btn p" type="submit" [disabled]="apiBusy() || !apiId().trim() || !apiHash().trim()"><ui-icon name="key" /> {{ apiConfigured() ? 'Replace credentials' : 'Save credentials' }}</button>
+            @if (apiConfigured()) { <button class="btn ghost danger" type="button" (click)="clearApi()">Remove</button> }
+            <button class="btn ghost" type="button" (click)="openLink('https://my.telegram.org/apps')">my.telegram.org <ui-icon name="external" size="s" /></button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card pad">
+        <h2>Data on this device</h2>
+        <div class="kvs">
+          <div class="kv"><span>Location</span><b class="mono break">{{ info()?.dataDir ?? '—' }}</b></div>
+          <div class="kv"><span>Keep history for</span><b><input class="days" type="number" min="0" max="3650" [ngModel]="s.keepHistoryDays" (change)="setKeepDays($any($event.target).value)"> days</b></div>
+          <div class="kv"><span>Events recorded</span><b class="num">{{ (api.status()?.counters?.suspiciousEvents ?? 0) + (api.status()?.counters?.confirmedThreats ?? 0) }} flagged · {{ api.status()?.counters?.messagesInspected ?? 0 }} inspected</b></div>
+        </div>
+        <div class="btnrow">
+          @if (tauri.native) { <button class="btn" type="button" (click)="revealData()"><ui-icon name="folder-open" /> Open folder</button> }
+          <button class="btn danger" type="button" (click)="clearHistory()"><ui-icon name="trash" /> Clear history</button>
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2>About</h2>
+        <div class="kvs">
+          <div class="kv"><span>ThaFlow Guard</span><b>{{ info()?.version ?? '—' }}</b></div>
+          <div class="kv"><span>Telegram client</span><b>{{ info() ? (info()!.telegramBackend ? 'Included' : 'Not in this build') : '—' }}</b></div>
+          <div class="kv"><span>YARA engine</span><b>{{ info() ? (info()!.yaraAvailable ? 'yara-x, built in' : 'Not in this build') : '—' }}</b></div>
+        </div>
+        <button class="linkrow" type="button" style="margin-top:14px" (click)="openLink('https://thaflow-ocr.thareah.com/')">
+          <span class="ti"><ui-icon name="file-text" /></span>
+          <div class="grow"><b>ThaFlow OCR</b><span class="small mut">The sibling product: Khmer and English OCR that runs in your browser.</span></div>
+          <ui-icon name="external" />
+        </button>
+      </div>
+    </div>
+  </div>
+}

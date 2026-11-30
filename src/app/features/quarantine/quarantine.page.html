@@ -1,0 +1,22 @@
+<page-header title="Quarantine" subtitle="Files moved out of harm's way. They stay in ThaFlow Guard's vault, read-only, until you restore or delete them.">
+  <div class="seg" role="group" aria-label="Show">
+    <button type="button" [class.on]="!showAll()" (click)="showAll.set(false)">In vault @if (held() > 0) { <span class="count">{{ held() }}</span> }</button>
+    <button type="button" [class.on]="showAll()" (click)="showAll.set(true)">All</button>
+  </div>
+</page-header>
+
+<div class="card sec">
+  @if (items.loading() && !items.data()) { <ui-loading [rows]="[1,2,3]" /> }
+  @else if (items.error(); as err) { <ui-error [message]="err" (retry)="load()" /> }
+  @else if (!visible().length) {
+    <ui-empty icon="box" [title]="showAll() ? 'Nothing has been quarantined' : 'The vault is empty'" text="Malicious downloads are moved here automatically when that option is on; you can also quarantine from any event's details." />
+  } @else {
+    <quarantine-list [items]="visible()" [busyId]="busyId()" (restore)="restore($event)" (remove)="remove($event)" (open)="open($event)" />
+  }
+</div>
+
+<p class="fine">
+  <ui-icon name="lock" size="s" />
+  @if (vaultDir(); as d) { Vault folder: <span class="mono">{{ d }}</span>. Files inside are renamed and made read-only so nothing opens them by accident. }
+  @else { Files in the vault are renamed and made read-only so nothing opens them by accident. }
+</p>

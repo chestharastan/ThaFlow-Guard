@@ -1,0 +1,44 @@
+<page-header title="URL Scanner" subtitle="Checks a link's shape before you open it: look-alike brands, risky domains, phishing paths, direct downloads. Nothing is fetched." />
+
+<form class="card pad" (submit)="check($event)">
+  <div class="row-set">
+    <label class="search wide grow">
+      <ui-icon name="link" size="s" />
+      <input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/…" [ngModel]="url()" (ngModelChange)="url.set($event)" name="url" aria-label="Link to check" [disabled]="result.loading()">
+    </label>
+    <button class="btn p" type="submit" [disabled]="!url().trim() || result.loading()" [class.busy]="result.loading()">
+      @if (result.loading()) { <span class="spin"></span> } @else { <ui-icon name="search" /> }
+      Check link
+    </button>
+  </div>
+  <p class="fine" style="margin-top:10px"><ui-icon name="shield" size="s" /> Analysis is local and offline. ThaFlow Guard does not visit the address.</p>
+</form>
+
+@if (result.error(); as err) {
+  <div class="card"><ui-error title="The check did not finish" [message]="err" [retryable]="false" /></div>
+}
+@if (result.data(); as d) {
+  <scan-result [detail]="d" (close)="result.data.set(null)" (changed)="result.data.set($event)" />
+}
+
+<div class="card sec">
+  <div class="rowhead"><h2>Recent checks</h2><span class="mut small">Select one to see the findings again</span></div>
+  @if (recent.loading() && !recent.data()) { <ui-loading /> }
+  @else if (recent.error(); as err) { <ui-error [message]="err" compact (retry)="loadRecent()" /> }
+  @else if (!recent.data()?.length) { <ui-empty icon="link" title="No links checked yet" text="Paste a link above to inspect it." compact /> }
+  @else {
+    <table class="tbl">
+      <thead><tr><th>Verdict</th><th>Link</th><th>Summary</th><th class="r">When</th></tr></thead>
+      <tbody>
+        @for (r of recent.data(); track r.id) {
+          <tr class="click" tabindex="0" (click)="recheck(r)" (keydown.enter)="recheck(r)">
+            <td><threat-severity [severity]="r.severity" /></td>
+            <td class="mono ellip" style="max-width:380px">{{ r.target }}</td>
+            <td class="mut ellip" style="max-width:360px">{{ r.summary }}</td>
+            <td class="r c-time">{{ r.scannedAt | timeAgo }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

@@ -1,0 +1,2 @@
+.days{width:64px;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.days:focus-visible{border-color:var(--ink);outline:2px solid var(--focus);outline-offset:1px}

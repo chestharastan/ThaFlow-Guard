@@ -1,0 +1,82 @@
+<page-header title="Telegram Shield" subtitle="Connect your account, choose what to watch, and let the background monitor inspect what arrives.">
+  @if (connected()) {
+    <a class="btn" routerLink="/chats"><ui-icon name="chats" /> Manage chats</a>
+  }
+</page-header>
+
+@if (api.statusError(); as err) {
+  <div class="card"><ui-error title="Guard backend unreachable" [message]="err" (retry)="load()" /></div>
+} @else if (!telegram()) {
+  <div class="card"><ui-loading /></div>
+} @else {
+  <div class="card pad">
+    <telegram-connection [status]="telegram()" (changed)="load()" />
+  </div>
+
+  <div class="grid g-main">
+    <div class="col">
+      <div class="card pad">
+        <div class="status-row">
+          <div class="status-ic" [class.ok]="status()?.monitoring?.active" [class.mut]="!status()?.monitoring?.active"><ui-icon [name]="status()?.monitoring?.active ? 'activity' : 'pause'" size="xl" /></div>
+          <div class="grow">
+            <h2>{{ status()?.monitoring?.active ? 'Monitoring is on' : 'Monitoring is paused' }}</h2>
+            <p>
+              @if (!connected()) { Connect Telegram to start inspecting new messages. }
+              @else if (status()?.monitoring?.active) { New files and links in monitored chats are inspected as they arrive{{ status()?.monitoring?.since ? ' · since ' + (status()?.monitoring?.since | timeAgo) : '' }}. }
+              @else { Telegram stays connected but nothing new is inspected until you resume. }
+            </p>
+          </div>
+          <div class="acts">
+            <div class="seg" role="group" aria-label="Monitoring">
+              <button type="button" [class.on]="status()?.monitoring?.active" [disabled]="!connected() || busy()" (click)="setMonitoring(true)"><ui-icon name="play" size="s" /> On</button>
+              <button type="button" [class.on]="!status()?.monitoring?.active" [disabled]="!connected() || busy()" (click)="setMonitoring(false)"><ui-icon name="pause" size="s" /> Paused</button>
+            </div>
+          </div>
+        </div>
+        <div class="facts" style="margin-top:18px;grid-template-columns:repeat(3,minmax(0,1fr))">
+          <a class="fact" routerLink="/chats" [queryParams]="{ filter: 'monitor' }"><div class="fact-i cream"><ui-icon name="shield" size="s" /></div><div><b>{{ telegram()?.monitoredChats ?? 0 }}</b><span class="small">Monitored chats</span></div></a>
+          <a class="fact" routerLink="/chats" [queryParams]="{ filter: 'ignore' }"><div class="fact-i"><ui-icon name="pause" size="s" /></div><div><b>{{ telegram()?.ignoredChats ?? 0 }}</b><span class="small">Ignored chats</span></div></a>
+          <a class="fact" routerLink="/chats" [queryParams]="{ filter: 'hide' }"><div class="fact-i"><ui-icon name="eye-off" size="s" /></div><div><b>{{ telegram()?.hiddenChats ?? 0 }}</b><span class="small">Hidden chats</span></div></a>
+        </div>
+      </div>
+
+      <div class="card sec">
+        <div class="rowhead">
+          <h2>Recent security events</h2>
+          <span class="mut small">Suspicious and malicious only</span>
+          <span class="grow"></span>
+          <a class="btn sm ghost" routerLink="/alerts">Security Alerts <ui-icon name="chevron-right" size="s" /></a>
+        </div>
+        @if (recent.loading()) { <ui-loading /> }
+        @else if (recent.error(); as err) { <ui-error [message]="err" compact (retry)="load()" /> }
+        @else if (!recent.data()?.length) { <ui-empty icon="shield" title="Nothing flagged" text="Suspicious files and links from monitored chats will be listed here." compact /> }
+        @else { <live-activity-feed [events]="recent.data()!" compact (select)="open($event)" /> }
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card pad">
+        <h2>Notifications</h2>
+        <p class="mut">Desktop notifications when the monitor finds something.</p>
+        @if (settings.data(); as s) {
+          <label class="check"><input type="checkbox" [checked]="s.notifyOnMalicious" (change)="toggleSetting('notifyOnMalicious')"><div><b>Malicious content</b><span>Confirmed threats and quarantined files.</span></div></label>
+          <label class="check"><input type="checkbox" [checked]="s.notifyOnSuspicious" (change)="toggleSetting('notifyOnSuspicious')"><div><b>Suspicious content</b><span>Files and links that need a second look.</span></div></label>
+          <label class="check"><input type="checkbox" [checked]="s.autoQuarantineMalicious" (change)="toggleSetting('autoQuarantineMalicious')"><div><b>Quarantine malicious files automatically</b><span>Downloaded copies move to the vault at once.</span></div></label>
+          <label class="check"><input type="checkbox" [checked]="s.startMonitoringOnLaunch" (change)="toggleSetting('startMonitoringOnLaunch')"><div><b>Start monitoring on launch</b><span>Resume automatically when ThaFlow Guard opens.</span></div></label>
+        } @else if (settings.error(); as err) {
+          <ui-error [message]="err" compact (retry)="load()" />
+        } @else { <ui-loading pad="8px 0" /> }
+        <p class="fine" style="margin-top:12px"><ui-icon name="sliders" size="s" /> More options in <a class="lnk" routerLink="/settings">Settings</a>.</p>
+      </div>
+
+      <div class="card pad">
+        <h2>How it works</h2>
+        <ul class="points">
+          <li><span class="pi"><ui-icon name="send" /></span><div><b>A second session</b><span>ThaFlow Guard signs in like another device. Your existing Telegram apps keep working.</span></div></li>
+          <li><span class="pi"><ui-icon name="file-search" /></span><div><b>Inspected here</b><span>Files are hashed, typed and matched against YARA rules on this computer. Nothing is uploaded.</span></div></li>
+          <li><span class="pi"><ui-icon name="box" /></span><div><b>Kept apart</b><span>Dangerous downloads go to the quarantine vault; clean copies are deleted after the scan.</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+}

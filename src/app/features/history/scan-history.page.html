@@ -1,0 +1,48 @@
+<page-header title="Scan History" subtitle="Every file and link inspected, whether it came from Telegram or a manual check.">
+  <label class="search">
+    <ui-icon name="search" size="s" />
+    <input type="search" placeholder="Search target, summary, hash" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Search history">
+  </label>
+  <div class="seg" role="group" aria-label="Source">
+    <button type="button" [class.on]="source() === 'all'" (click)="source.set('all')">All</button>
+    <button type="button" [class.on]="source() === 'telegram'" (click)="source.set('telegram')">Telegram</button>
+    <button type="button" [class.on]="source() === 'manual-file'" (click)="source.set('manual-file')">Files</button>
+    <button type="button" [class.on]="source() === 'manual-url'" (click)="source.set('manual-url')">Links</button>
+  </div>
+  @if (stats().total > 0) {
+    <button class="btn danger" type="button" (click)="clear()"><ui-icon name="trash" /> Clear</button>
+  }
+</page-header>
+
+@if (stats().total > 0) {
+  <div class="chips">
+    <span class="chip"><ui-icon name="clock" size="s" /> {{ stats().total }} scans</span>
+    <span class="chip" [class.bad]="stats().threats > 0"><ui-icon name="bug" size="s" /> {{ stats().threats }} malicious</span>
+    <span class="chip" [class.warn]="stats().suspicious > 0"><ui-icon name="alert" size="s" /> {{ stats().suspicious }} suspicious</span>
+  </div>
+}
+
+<div class="card sec">
+  @if (scans.loading() && !scans.data()) { <ui-loading [rows]="[1,2,3,4,5]" /> }
+  @else if (scans.error(); as err) { <ui-error [message]="err" (retry)="load()" /> }
+  @else if (!visible().length) {
+    <ui-empty icon="clock" title="No scans recorded" [text]="query() || source() !== 'all' ? 'Nothing matches the current filters.' : 'Inspected files and links are listed here with their verdicts.'" />
+  } @else {
+    <table class="tbl">
+      <thead><tr><th>When</th><th>Source</th><th>Target</th><th>Verdict</th><th class="c-opt">Summary</th><th class="c-opt r">Size</th><th class="r">Took</th></tr></thead>
+      <tbody>
+        @for (s of visible(); track s.id) {
+          <tr class="click" tabindex="0" (click)="open(s)" (keydown.enter)="open(s)">
+            <td class="c-time" [title]="s.scannedAt | fullDate">{{ s.scannedAt | dateTime }}</td>
+            <td><span class="badge" [class.ink]="s.source === 'telegram'">{{ sourceLabel[s.source] }}</span></td>
+            <td class="ellip" style="max-width:300px" [class.mono]="s.source === 'manual-url'">{{ s.target }}</td>
+            <td><threat-severity [severity]="s.severity" /></td>
+            <td class="c-opt mut ellip" style="max-width:340px">{{ s.summary }}</td>
+            <td class="c-opt r num">{{ s.size | bytes }}</td>
+            <td class="r num mut2">{{ s.durationMs }} ms</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

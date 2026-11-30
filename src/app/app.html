@@ -1,0 +1,33 @@
+<ui-icon-sprite />
+<a class="skip" href="#view">Skip to content</a>
+<div class="shell" [class.collapsed]="collapsed()">
+  <app-sidebar [collapsed]="collapsed()" (toggle)="toggleSidebar()" />
+  <div class="main">
+    @if (api.preview) {
+      <div class="preview-band" role="status">
+        <ui-icon name="info" size="s" /> Browser preview with sample data. Nothing here is a real chat or file; open the desktop app for live protection.
+      </div>
+    }
+    <app-header />
+    <div class="scroller">
+      <main class="page enter" id="view" tabindex="-1">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="toast" [class.on]="toast.message()" role="status" aria-live="polite">{{ toast.message() }}</div>
+
+@if (confirm.pending(); as c) {
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm_t" (click)="confirm.answer(false)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <h2 id="confirm_t">{{ c.title }}</h2>
+      <p class="lead">{{ c.text }}</p>
+      <div class="btnrow">
+        <button class="btn" type="button" (click)="confirm.answer(false)">Cancel</button>
+        <button class="btn" [class.danger]="c.danger" [class.p]="!c.danger" type="button" (click)="confirm.answer(true)">{{ c.confirmLabel }}</button>
+      </div>
+    </div>
+  </div>
+}

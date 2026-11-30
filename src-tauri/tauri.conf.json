@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ThaFlow Guard",
+  "version": "0.1.0",
+  "identifier": "com.thareah.thaflow.guard",
+  "build": {
+    "beforeDevCommand": "npm run start -- --port 1420",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist/thaflow-guard/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ThaFlow Guard",
+        "label": "main",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true,
+        "backgroundColor": "#f7f7f5"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Telegram Shield — continuous security monitoring for your Telegram chats.",
+    "longDescription": "ThaFlow Guard watches the Telegram chats you choose, inspects files and links as they arrive, and quarantines what looks dangerous. A desktop companion in the ThaFlow family.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

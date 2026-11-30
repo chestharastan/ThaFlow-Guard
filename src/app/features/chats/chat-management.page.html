@@ -1,0 +1,69 @@
+<page-header title="Chat Management" subtitle="Choose which Telegram chats ThaFlow Guard inspects. Hiding here only affects this app, never Telegram's own archive.">
+  <label class="search">
+    <ui-icon name="search" size="s" />
+    <input type="search" placeholder="Search chats" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Search chats">
+  </label>
+  <div class="sel" style="width:auto">
+    <select [ngModel]="kind()" (ngModelChange)="setKind($event)" aria-label="Chat type" style="height:36px">
+      <option value="all">All types</option>
+      <option value="private">Private</option>
+      <option value="bot">Bots</option>
+      <option value="group">Groups</option>
+      <option value="supergroup">Supergroups</option>
+      <option value="channel">Channels</option>
+    </select>
+  </div>
+  @if (connected()) {
+    <button class="btn" type="button" [class.busy]="syncing()" [disabled]="syncing()" (click)="sync()"><ui-icon name="refresh" /> Sync</button>
+  }
+</page-header>
+
+<div class="seg" role="group" aria-label="Filter">
+  <button type="button" [class.on]="filter() === 'all'" (click)="setFilter('all')">All <span class="count">{{ counts().all }}</span></button>
+  <button type="button" [class.on]="filter() === 'monitor'" (click)="setFilter('monitor')"><ui-icon name="shield" size="s" /> Monitored <span class="count">{{ counts().monitor }}</span></button>
+  <button type="button" [class.on]="filter() === 'ignore'" (click)="setFilter('ignore')"><ui-icon name="pause" size="s" /> Ignored <span class="count">{{ counts().ignore }}</span></button>
+  <button type="button" [class.on]="filter() === 'hide'" (click)="setFilter('hide')"><ui-icon name="eye-off" size="s" /> Hidden <span class="count">{{ counts().hide }}</span></button>
+</div>
+
+@if (selected().size > 0) {
+  <div class="card selbar">
+    <span class="cnt"><b>{{ selected().size }}</b> selected</span>
+    <span class="vsep"></span>
+    <button class="btn sm" type="button" (click)="setPolicy([...selected()], 'monitor')"><ui-icon name="shield" size="s" /> Monitor</button>
+    <button class="btn sm" type="button" (click)="setPolicy([...selected()], 'ignore')"><ui-icon name="pause" size="s" /> Ignore</button>
+    <button class="btn sm" type="button" (click)="setPolicy([...selected()], 'hide')"><ui-icon name="eye-off" size="s" /> Hide</button>
+    <span class="grow"></span>
+    <button class="btn sm ghost" type="button" (click)="clearSelection()">Clear</button>
+  </div>
+}
+
+<div class="card sec">
+  @if (chats.loading() && !chats.data()) { <ui-loading [rows]="[1,2,3,4]" /> }
+  @else if (chats.error(); as err) { <ui-error [message]="err" (retry)="load()" /> }
+  @else if (!connected() && !chats.data()?.length) {
+    <ui-empty icon="send" title="Telegram is not connected" text="Connect your account to list the chats you can monitor.">
+      <a class="btn p" routerLink="/telegram"><ui-icon name="send" /> Open Telegram Shield</a>
+    </ui-empty>
+  } @else if (!chats.data()?.length) {
+    <ui-empty icon="chats" title="No chats yet" text="Synchronise to load your Telegram dialogs.">
+      <button class="btn p" type="button" [disabled]="syncing()" (click)="sync()"><ui-icon name="refresh" /> Sync chats</button>
+    </ui-empty>
+  } @else if (!visible().length) {
+    <ui-empty icon="search" title="No chats match" [text]="filter() === 'hide' ? 'Nothing is hidden. Hidden chats are listed under this filter.' : 'Try another filter or search term.'" compact />
+  } @else {
+    <chat-list [chats]="visible()" [selected]="selected()" [busyIds]="busyIds()" [allSelected]="allSelected()" [someSelected]="someSelected()" (toggle)="toggle($event)" (toggleAll)="toggleAll()" (policyChange)="setPolicy([$event.id], $event.policy)" />
+  }
+</div>
+
+@if (filter() !== 'hide' && hidden().length) {
+  <details class="card adv">
+    <summary>
+      <ui-icon name="eye-off" />
+      <div class="grow"><b>Hidden chats</b><span class="mut small">{{ hidden().length }} chat{{ hidden().length === 1 ? '' : 's' }} hidden in ThaFlow Guard only. They are not inspected.</span></div>
+      <ui-icon name="chevron-down" class="chev" />
+    </summary>
+    <div class="adv-body" style="padding:0">
+      <chat-list [chats]="hidden()" [selected]="selected()" [busyIds]="busyIds()" (toggle)="toggle($event)" (toggleAll)="toggleAll()" (policyChange)="setPolicy([$event.id], $event.policy)" />
+    </div>
+  </details>
+}

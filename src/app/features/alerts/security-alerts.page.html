@@ -1,0 +1,49 @@
+<page-header title="Security Alerts" subtitle="Suspicious and malicious findings that still need your eyes. Reviewing an alert does not undo a quarantine.">
+  <div class="seg" role="group" aria-label="Show">
+    <button type="button" [class.on]="!showAll()" (click)="setShowAll(false)">Open @if (openCount() > 0) { <span class="count">{{ openCount() }}</span> }</button>
+    <button type="button" [class.on]="showAll()" (click)="setShowAll(true)">All</button>
+  </div>
+  @if (openCount() > 0) {
+    <button class="btn" type="button" (click)="acknowledgeAll()"><ui-icon name="check" /> Mark all reviewed</button>
+  }
+</page-header>
+
+<div class="grid g-main wide">
+  <div class="card sec">
+    @if (alerts.loading() && !alerts.data()) { <ui-loading [rows]="[1,2,3]" /> }
+    @else if (alerts.error(); as err) { <ui-error [message]="err" (retry)="load()" /> }
+    @else if (!alerts.data()?.length) {
+      <ui-empty icon="shield" [title]="showAll() ? 'No alerts recorded' : 'No open alerts'" [text]="showAll() ? 'Threats found in monitored chats and manual scans will appear here.' : 'Everything flagged so far has been reviewed.'" />
+    } @else {
+      <ul class="alerts">
+        @for (a of alerts.data(); track a.id) {
+          <li class="alert" [class.cur]="selected()?.id === a.id" [class.done]="a.acknowledged">
+            <div class="al-main">
+              <div class="title-row">
+                <threat-severity [severity]="a.severity" />
+                <b class="al-title">{{ a.title }}</b>
+                @if (a.acknowledged) { <span class="badge"><ui-icon name="check" size="s" /> Reviewed</span> }
+              </div>
+              <p class="al-detail break">{{ a.detail }}</p>
+              <p class="small mut">{{ a.chatName }}@if (a.fileName) { · {{ a.fileName }} } · <span [title]="a.createdAt | fullDate">{{ a.createdAt | timeAgo }}</span></p>
+            </div>
+            <div class="al-acts">
+              <button class="btn sm" type="button" (click)="review(a)"><ui-icon name="eye" size="s" /> Review</button>
+              @if (!a.acknowledged) {
+                <button class="btn sm ghost" type="button" (click)="acknowledge(a)" title="Mark as reviewed"><ui-icon name="check" size="s" /> Reviewed</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (selected()) {
+    <div class="card pad">
+      @if (detail.loading() && !detail.data()) { <ui-loading pad="0" /> }
+      @else if (detail.error(); as err) { <ui-error title="Could not load details" [message]="err" compact (retry)="review(selected()!)" /> }
+      @else { <alert-details [detail]="detail.data()" closable (close)="closeDetail()" (changed)="detail.data.set($event)" /> }
+    </div>
+  }
+</div>

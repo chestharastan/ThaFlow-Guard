@@ -1,0 +1,77 @@
+<page-header title="Overview" subtitle="Protection at a glance. Everything here is inspected on this device.">
+  @if (connected()) {
+    <button class="btn" type="button" [disabled]="busy()" (click)="toggleMonitoring()">
+      <ui-icon [name]="status()?.monitoring?.active ? 'pause' : 'play'" /> {{ status()?.monitoring?.active ? 'Pause monitoring' : 'Resume monitoring' }}
+    </button>
+  } @else {
+    <a class="btn p" routerLink="/telegram"><ui-icon name="send" /> Connect Telegram</a>
+  }
+</page-header>
+
+@if (api.statusError(); as err) {
+  <div class="card"><ui-error title="Guard backend unreachable" [message]="err" (retry)="load()" /></div>
+} @else if (!status()) {
+  <div class="card"><ui-loading [rows]="[1,2,3]" /></div>
+} @else {
+  <div class="card pad">
+    <protection-status [status]="status()">
+      @if (!connected()) {
+        <a class="btn p" routerLink="/telegram">Set up Telegram Shield</a>
+      } @else if ((status()?.counters?.openAlerts ?? 0) > 0) {
+        <a class="btn p" routerLink="/alerts"><ui-icon name="bell" /> Review alerts</a>
+      } @else {
+        <a class="btn" routerLink="/chats">Manage chats</a>
+      }
+    </protection-status>
+  </div>
+
+  <security-summary [counters]="status()?.counters ?? null" />
+
+  <div class="grid g-main">
+    <div class="card sec">
+      <div class="rowhead">
+        <h2>Recent activity</h2>
+        <span class="mut small">Latest inspected messages</span>
+        <span class="grow"></span>
+        <a class="btn sm ghost" routerLink="/activity">Open Live Activity <ui-icon name="chevron-right" size="s" /></a>
+      </div>
+      @if (recent.loading()) {
+        <ui-loading />
+      } @else if (recent.error(); as err) {
+        <ui-error [message]="err" compact (retry)="load()" />
+      } @else if (!recent.data()?.length) {
+        <ui-empty icon="activity" title="No activity yet" [text]="connected() ? 'Messages in monitored chats appear here as they are inspected.' : 'Connect Telegram and choose chats to monitor.'" compact />
+      } @else {
+        <live-activity-feed [events]="recent.data()!" compact [liveId]="liveId()" (select)="open($event)" />
+      }
+    </div>
+
+    <div class="col">
+      <div class="card pad">
+        <h2>Telegram</h2>
+        @if (telegram(); as tg) {
+          <div class="kvs">
+            <div class="kv"><span>Account</span><b>{{ tg.accountName ?? '—' }}</b></div>
+            <div class="kv"><span>Status</span><b [class.ok-t]="tg.state === 'connected'" [class.bad-t]="tg.state === 'error'">{{ tg.state === 'connected' ? 'Connected' : tg.state === 'connecting' ? 'Connecting…' : tg.state === 'error' ? 'Problem' : tg.state === 'disconnected' ? 'Not connected' : 'Signing in…' }}</b></div>
+            <div class="kv"><span>Monitored chats</span><b>{{ tg.monitoredChats }}</b></div>
+            <div class="kv"><span>Ignored · hidden</span><b>{{ tg.ignoredChats }} · {{ tg.hiddenChats }}</b></div>
+            <div class="kv"><span>Last sync</span><b>{{ tg.lastSync | timeAgo }}</b></div>
+          </div>
+          <div class="btnrow">
+            <a class="btn" routerLink="/telegram">Telegram Shield</a>
+            @if (tg.state === 'connected') { <a class="btn ghost" routerLink="/chats">Chats</a> }
+          </div>
+        }
+      </div>
+
+      <div class="card pad">
+        <h2>Check something now</h2>
+        <div class="col" style="gap:8px">
+          <a class="linkrow" routerLink="/scan/file"><span class="ti"><ui-icon name="file-search" /></span><div class="grow"><b>Scan a file</b><span class="small mut">Hash, type, YARA — on this device</span></div><ui-icon name="chevron-right" /></a>
+          <a class="linkrow" routerLink="/scan/url"><span class="ti"><ui-icon name="link" /></span><div class="grow"><b>Check a link</b><span class="small mut">Look-alike domains, phishing paths</span></div><ui-icon name="chevron-right" /></a>
+          <a class="linkrow" routerLink="/quarantine"><span class="ti"><ui-icon name="box" /></span><div class="grow"><b>Quarantine</b><span class="small mut">{{ status()?.counters?.quarantined ?? 0 }} file(s) held</span></div><ui-icon name="chevron-right" /></a>
+        </div>
+      </div>
+    </div>
+  </div>
+}

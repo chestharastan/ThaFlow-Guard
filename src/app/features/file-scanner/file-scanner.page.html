@@ -1,0 +1,46 @@
+<page-header title="File Scanner" subtitle="Hash, type detection and YARA rules, run on this device. The file never leaves your computer." />
+
+<div class="drop" [class.on]="dragging()" role="button" tabindex="0" (click)="choose()" (keydown.enter)="choose()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onHtmlDrop($event)">
+  @if (result.loading()) {
+    <div class="ico"><span class="spin" style="width:20px;height:20px;border-width:2.5px"></span></div>
+    <b>Scanning {{ scanningName() }}…</b>
+    <span>Hashing, detecting the type and matching rules</span>
+  } @else {
+    <div class="ico"><ui-icon name="upload" size="l" /></div>
+    <b>Drop a file here</b>
+    <span>Any file type · scanned locally</span>
+    <div class="acts">
+      <button class="btn p" type="button" (click)="choose(); $event.stopPropagation()"><ui-icon name="folder" /> Choose a file</button>
+    </div>
+  }
+</div>
+
+@if (result.error(); as err) {
+  <div class="card"><ui-error title="The scan did not finish" [message]="err" [retryable]="false" /></div>
+}
+@if (result.data(); as d) {
+  <scan-result [detail]="d" (close)="result.data.set(null)" (changed)="result.data.set($event)" />
+}
+
+<div class="card sec">
+  <div class="rowhead"><h2>Recent manual scans</h2><span class="mut small">Select one to see its details again</span></div>
+  @if (recent.loading() && !recent.data()) { <ui-loading /> }
+  @else if (recent.error(); as err) { <ui-error [message]="err" compact (retry)="loadRecent()" /> }
+  @else if (!recent.data()?.length) { <ui-empty icon="file-search" title="No files scanned yet" text="Results of manual scans are kept in Scan History." compact /> }
+  @else {
+    <table class="tbl">
+      <thead><tr><th>Verdict</th><th>File</th><th>Summary</th><th class="c-opt r">Size</th><th class="r">When</th></tr></thead>
+      <tbody>
+        @for (r of recent.data(); track r.id) {
+          <tr class="click" tabindex="0" (click)="openRecord(r)" (keydown.enter)="openRecord(r)">
+            <td><threat-severity [severity]="r.severity" /></td>
+            <td><div class="doc"><span class="ic"><ui-icon name="file" /></span><div class="min"><b class="ellip">{{ r.target }}</b>@if (r.sha256) { <span class="mono">{{ r.sha256.slice(0, 16) }}…</span> }</div></div></td>
+            <td class="mut ellip" style="max-width:360px">{{ r.summary }}</td>
+            <td class="c-opt r num">{{ r.size | bytes }}</td>
+            <td class="r c-time">{{ r.scannedAt | timeAgo }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

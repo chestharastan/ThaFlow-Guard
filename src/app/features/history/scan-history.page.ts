@@ -17,6 +17,18 @@ import { ThreatSeverity } from '../../shared/threat-severity.component';
   imports: [FormsModule, UiIcon, PageHeader, ThreatSeverity, UiEmpty, UiError, UiLoading, BytesPipe, DateTimePipe, FullDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scan-history.page.html',
+  styles: `
+    /* The table measures its own card and scrolls inside it as a last resort. */
+    .wrap{overflow-x:auto;container:history/inline-size}
+    /* Target and Summary share what the fixed columns leave (When 144, Source 107,
+       Verdict 129, Size 81, Took 75). Their text has no intrinsic width, so a long
+       file name or link truncates instead of widening the table. */
+    .c-target{width:45%;min-width:160px}
+    .c-sum{width:55%;min-width:160px}
+    .cut{display:block;width:0;min-width:100%}
+    @container history (max-width:999px){.c-size,.c-took{display:none}}
+    @container history (max-width:799px){.c-sum{display:none}.c-target{width:100%}}
+  `,
 })
 export class ScanHistoryPage implements OnInit {
   readonly api = inject(GuardApi);

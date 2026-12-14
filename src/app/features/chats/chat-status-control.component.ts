@@ -11,7 +11,7 @@ import { UiIcon } from '../../shared/icon.component';
     <div class="seg sm" role="group" [attr.aria-label]="'Status for ' + label()">
       <button type="button" [class.on]="policy() === 'monitor'" [disabled]="disabled()" (click)="pick('monitor')" title="Inspect new messages in this chat"><ui-icon name="shield" size="s" /> Monitor</button>
       <button type="button" [class.on]="policy() === 'ignore'" [disabled]="disabled()" (click)="pick('ignore')" title="Keep in the list but do not inspect"><ui-icon name="pause" size="s" /> Ignore</button>
-      <button type="button" [class.on]="policy() === 'hide'" [disabled]="disabled()" (click)="pick('hide')" title="Hide from ThaFlow Guard (Telegram is not changed)"><ui-icon name="eye-off" size="s" /> Hide</button>
+      <button type="button" [class.on]="policy() === 'hide'" [disabled]="disabled()" (click)="pick('hide')" title="Hide from ThaFlow (Telegram is not changed)"><ui-icon name="eye-off" size="s" /> Hide</button>
     </div>
   `,
 })

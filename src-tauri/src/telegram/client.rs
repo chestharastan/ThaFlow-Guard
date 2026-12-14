@@ -16,7 +16,7 @@ use tokio::sync::mpsc;
 use tokio::sync::Semaphore;
 
 use super::session::GuardSession;
-use super::TelegramService;
+use super::{TelegramService, KEY_SIGNED_IN};
 use crate::error::{AppError, AppResult};
 use crate::models::*;
 use crate::monitor::{Incoming, IncomingMedia};
@@ -47,15 +47,27 @@ async fn open_pool(svc: &Arc<TelegramService>) -> AppResult<(Live, bool)> {
         .api_credentials()
         .ok_or_else(|| AppError::Telegram("Telegram API credentials are not configured. Add them in Settings.".into()))?;
     let session = GuardSession::load(svc.store.clone());
-    let looks_authorized = session.looks_authorized();
+    let signed_in = session.signed_in();
     let session = Arc::new(session);
     let SenderPool { runner, updates, handle } = SenderPool::new(session, api_id);
     let client = Client::new(handle.clone());
     let runner = tauri::async_runtime::spawn(async move { runner.run().await });
     Ok((
         Live { client, handle, runner, updates: Some(updates), login: None, password: None, loop_task: None, api_hash },
-        looks_authorized,
+        signed_in,
     ))
+}
+
+const SESSION_EXPIRED: &str = "The saved Telegram session expired. Connect again.";
+
+/// The saved login is no longer valid: drop it so the next connect starts clean.
+fn forget_session(svc: &Arc<TelegramService>, error: Option<&str>) {
+    let _ = svc.store.tg_clear();
+    svc.update(|c| {
+        c.state = TelegramState::Disconnected;
+        c.has_session = false;
+        c.error = error.map(str::to_string);
+    });
 }
 
 pub async fn bootstrap(svc: Arc<TelegramService>) {
@@ -63,14 +75,14 @@ pub async fn bootstrap(svc: Arc<TelegramService>) {
         return;
     }
     svc.update(|c| c.state = TelegramState::Connecting);
-    let (mut live, looks_authorized) = match open_pool(&svc).await {
+    let (mut live, signed_in) = match open_pool(&svc).await {
         Ok(v) => v,
         Err(e) => {
             svc.fail(e.to_string());
             return;
         }
     };
-    if !looks_authorized {
+    if !signed_in {
         live.shutdown();
         svc.update(|c| c.state = TelegramState::Disconnected);
         return;
@@ -84,15 +96,49 @@ pub async fn bootstrap(svc: Arc<TelegramService>) {
         }
         Ok(false) => {
             live.shutdown();
-            let _ = svc.store.tg_clear();
-            svc.update(|c| {
-                c.state = TelegramState::Disconnected;
-                c.error = Some("The saved Telegram session expired. Connect again.".into());
-            });
+            forget_session(&svc, Some(SESSION_EXPIRED));
         }
         Err(e) => {
             live.shutdown();
             svc.fail(format!("Could not reach Telegram: {e}"));
+        }
+    }
+}
+
+/// Resume the login saved on this device without asking for the phone number
+/// or a code. When there is none, or Telegram no longer accepts it, says so.
+pub async fn reconnect(svc: Arc<TelegramService>) -> AppResult<()> {
+    let mut guard = svc.live.lock().await;
+    if let Some(mut old) = guard.take() {
+        old.shutdown();
+    }
+    svc.update(|c| {
+        c.state = TelegramState::Connecting;
+        c.error = None;
+    });
+    let (mut live, signed_in) = match open_pool(&svc).await {
+        Ok(v) => v,
+        Err(e) => return Err(svc.fail(e.to_string())),
+    };
+    if !signed_in {
+        live.shutdown();
+        forget_session(&svc, None);
+        return Err(AppError::Telegram("No Telegram login is saved on this device. Connect with your phone number.".into()));
+    }
+    match live.client.is_authorized().await {
+        Ok(true) => {
+            after_authorized(&svc, &mut live).await?;
+            *guard = Some(live);
+            Ok(())
+        }
+        Ok(false) => {
+            live.shutdown();
+            forget_session(&svc, Some(SESSION_EXPIRED));
+            Err(AppError::Telegram(SESSION_EXPIRED.into()))
+        }
+        Err(e) => {
+            live.shutdown();
+            Err(svc.fail(format!("Could not reach Telegram: {e}")))
         }
     }
 }
@@ -217,8 +263,12 @@ async fn after_authorized(svc: &Arc<TelegramService>, live: &mut Live) -> AppRes
     let name = me.full_name();
     let username = me.username().map(|u| u.to_string());
     let phone = me.phone().map(|p| p.to_string());
+    if let Err(e) = svc.store.tg_set(KEY_SIGNED_IN, "1") {
+        log::warn!("could not record the saved login: {e}");
+    }
     svc.update(|c| {
         c.state = TelegramState::Connected;
+        c.has_session = true;
         c.account_name = Some(if name.trim().is_empty() { "Telegram user".into() } else { name });
         c.username = username;
         if phone.is_some() {

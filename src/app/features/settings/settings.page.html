@@ -21,8 +21,28 @@
       </div>
 
       <div class="card pad">
+        <h2>OCR</h2>
+        <p class="mut" style="margin-bottom:10px">The document tools keep their own settings: the model set, GPU or CPU, page analysis, and the documents and models stored on this device.</p>
+        <a class="linkrow" routerLink="/ocr/settings">
+          <span class="ti"><ui-icon name="sliders" /></span>
+          <div class="grow"><b>OCR settings</b><span class="small mut">Models, compute, layout and storage</span></div>
+          <ui-icon name="chevron-right" />
+        </a>
+        <a class="linkrow" style="margin-top:8px" routerLink="/ocr/help">
+          <span class="ti"><ui-icon name="help" /></span>
+          <div class="grow"><b>OCR help</b><span class="small mut">Tips for good scans and what each tool does</span></div>
+          <ui-icon name="chevron-right" />
+        </a>
+        <a class="linkrow" style="margin-top:8px" routerLink="/ocr/home">
+          <span class="ti"><ui-icon name="info" /></span>
+          <div class="grow"><b>About the OCR tools</b><span class="small mut">What they read, what this computer can run, and a demo page</span></div>
+          <ui-icon name="chevron-right" />
+        </a>
+      </div>
+
+      <div class="card pad">
         <h2>Monitoring</h2>
-        <p class="mut">What happens to a chat the first time ThaFlow Guard sees it.</p>
+        <p class="mut">What happens to a chat the first time ThaFlow sees it.</p>
         <div class="field">
           <label>New chats</label>
           <div class="tiers" role="radiogroup" aria-label="Default chat policy">
@@ -54,7 +74,7 @@
         <div class="sechead"><h2>Telegram API</h2><span class="grow"></span>
           @if (apiConfigured()) { <span class="badge ok"><ui-icon name="check" size="s" /> Configured</span> } @else { <span class="badge warn">Missing</span> }
         </div>
-        <p class="mut" style="margin-bottom:14px">Telegram requires an API ID and hash for every third-party client. Create them once at my.telegram.org under "API development tools". They are stored in ThaFlow Guard's local database and never shown again.</p>
+        <p class="mut" style="margin-bottom:14px">Telegram requires an API ID and hash for every third-party client. Create them once at my.telegram.org under "API development tools". They are stored in ThaFlow's local database and never shown again.</p>
         <form (submit)="saveApi($event)">
           <div class="field">
             <label for="api_id">API ID</label>
@@ -89,13 +109,13 @@
       <div class="card pad">
         <h2>About</h2>
         <div class="kvs">
-          <div class="kv"><span>ThaFlow Guard</span><b>{{ info()?.version ?? '—' }}</b></div>
+          <div class="kv"><span>ThaFlow</span><b>{{ info()?.version ?? '—' }}</b></div>
           <div class="kv"><span>Telegram client</span><b>{{ info() ? (info()!.telegramBackend ? 'Included' : 'Not in this build') : '—' }}</b></div>
           <div class="kv"><span>YARA engine</span><b>{{ info() ? (info()!.yaraAvailable ? 'yara-x, built in' : 'Not in this build') : '—' }}</b></div>
         </div>
         <button class="linkrow" type="button" style="margin-top:14px" (click)="openLink('https://thaflow-ocr.thareah.com/')">
           <span class="ti"><ui-icon name="file-text" /></span>
-          <div class="grow"><b>ThaFlow OCR</b><span class="small mut">The sibling product: Khmer and English OCR that runs in your browser.</span></div>
+          <div class="grow"><b>ThaFlow OCR on the web</b><span class="small mut">The same OCR tools as a website, for a phone or another computer.</span></div>
           <ui-icon name="external" />
         </button>
       </div>

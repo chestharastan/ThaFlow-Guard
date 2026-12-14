@@ -62,17 +62,17 @@
           <label class="check"><input type="checkbox" [checked]="s.notifyOnMalicious" (change)="toggleSetting('notifyOnMalicious')"><div><b>Malicious content</b><span>Confirmed threats and quarantined files.</span></div></label>
           <label class="check"><input type="checkbox" [checked]="s.notifyOnSuspicious" (change)="toggleSetting('notifyOnSuspicious')"><div><b>Suspicious content</b><span>Files and links that need a second look.</span></div></label>
           <label class="check"><input type="checkbox" [checked]="s.autoQuarantineMalicious" (change)="toggleSetting('autoQuarantineMalicious')"><div><b>Quarantine malicious files automatically</b><span>Downloaded copies move to the vault at once.</span></div></label>
-          <label class="check"><input type="checkbox" [checked]="s.startMonitoringOnLaunch" (change)="toggleSetting('startMonitoringOnLaunch')"><div><b>Start monitoring on launch</b><span>Resume automatically when ThaFlow Guard opens.</span></div></label>
+          <label class="check"><input type="checkbox" [checked]="s.startMonitoringOnLaunch" (change)="toggleSetting('startMonitoringOnLaunch')"><div><b>Start monitoring on launch</b><span>Resume automatically when ThaFlow opens.</span></div></label>
         } @else if (settings.error(); as err) {
           <ui-error [message]="err" compact (retry)="load()" />
         } @else { <ui-loading pad="8px 0" /> }
-        <p class="fine" style="margin-top:12px"><ui-icon name="sliders" size="s" /> More options in <a class="lnk" routerLink="/settings">Settings</a>.</p>
+        <p class="fine" style="margin-top:12px"><ui-icon name="sliders" size="s" /> <span>More options in <a class="lnk" routerLink="/settings">Settings</a>.</span></p>
       </div>
 
       <div class="card pad">
         <h2>How it works</h2>
         <ul class="points">
-          <li><span class="pi"><ui-icon name="send" /></span><div><b>A second session</b><span>ThaFlow Guard signs in like another device. Your existing Telegram apps keep working.</span></div></li>
+          <li><span class="pi"><ui-icon name="send" /></span><div><b>A second session</b><span>ThaFlow signs in like another device. Your existing Telegram apps keep working.</span></div></li>
           <li><span class="pi"><ui-icon name="file-search" /></span><div><b>Inspected here</b><span>Files are hashed, typed and matched against YARA rules on this computer. Nothing is uploaded.</span></div></li>
           <li><span class="pi"><ui-icon name="box" /></span><div><b>Kept apart</b><span>Dangerous downloads go to the quarantine vault; clean copies are deleted after the scan.</span></div></li>
         </ul>

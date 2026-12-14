@@ -1,18 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ThaFlow Guard",
+  "productName": "ThaFlow",
   "version": "0.1.0",
-  "identifier": "com.thareah.thaflow.guard",
+  "identifier": "com.thareah.thaflow",
   "build": {
     "beforeDevCommand": "npm run start -- --port 1420",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
-    "frontendDist": "../dist/thaflow-guard/browser"
+    "frontendDist": "../dist/thaflow/browser"
   },
   "app": {
     "windows": [
       {
-        "title": "ThaFlow Guard",
+        "title": "ThaFlow",
         "label": "main",
         "width": 1280,
         "height": 820,
@@ -24,15 +24,16 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-src 'self'; img-src 'self' data: blob: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost data: blob: https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'",
+      "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "Utility",
-    "shortDescription": "Telegram Shield — continuous security monitoring for your Telegram chats.",
-    "longDescription": "ThaFlow Guard watches the Telegram chats you choose, inspects files and links as they arrive, and quarantines what looks dangerous. A desktop companion in the ThaFlow family.",
+    "category": "Productivity",
+    "shortDescription": "Khmer document OCR and PDF tools, with Guard, the Telegram Shield.",
+    "longDescription": "ThaFlow brings the ThaOCR tools to the desktop: read photos, scans and PDFs into Khmer and English text, export Word and PDF, and merge, split and reorder PDF pages. Guard watches the Telegram chats you choose, inspects files and links as they arrive, and quarantines what looks dangerous. Everything runs on this device.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

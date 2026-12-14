@@ -1,4 +1,4 @@
-<page-header title="Chat Management" subtitle="Choose which Telegram chats ThaFlow Guard inspects. Hiding here only affects this app, never Telegram's own archive.">
+<page-header title="Chat Management" subtitle="Choose which Telegram chats ThaFlow inspects. Hiding here only affects this app, never Telegram's own archive.">
   <label class="search">
     <ui-icon name="search" size="s" />
     <input type="search" placeholder="Search chats" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Search chats">
@@ -59,7 +59,7 @@
   <details class="card adv">
     <summary>
       <ui-icon name="eye-off" />
-      <div class="grow"><b>Hidden chats</b><span class="mut small">{{ hidden().length }} chat{{ hidden().length === 1 ? '' : 's' }} hidden in ThaFlow Guard only. They are not inspected.</span></div>
+      <div class="grow"><b>Hidden chats</b><span class="mut small">{{ hidden().length }} chat{{ hidden().length === 1 ? '' : 's' }} hidden in ThaFlow only. They are not inspected.</span></div>
       <ui-icon name="chevron-down" class="chev" />
     </summary>
     <div class="adv-body" style="padding:0">

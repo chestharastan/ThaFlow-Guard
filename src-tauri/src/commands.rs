@@ -48,6 +48,11 @@ pub async fn telegram_connect(state: S<'_>, phone: String) -> AppResult<Telegram
 }
 
 #[tauri::command]
+pub async fn telegram_reconnect(state: S<'_>) -> AppResult<TelegramStatus> {
+    state.telegram.reconnect().await
+}
+
+#[tauri::command]
 pub async fn telegram_submit_code(state: S<'_>, code: String) -> AppResult<TelegramStatus> {
     state.telegram.submit_code(&code).await
 }

@@ -82,7 +82,7 @@ import { TauriService } from '../core/tauri.service';
                 <tr>
                   <td>{{ s.scanner }}</td>
                   <td><threat-severity [severity]="s.verdict" /></td>
-                  <td class="mut">{{ s.detail }}</td>
+                  <td class="mut break">{{ s.detail }}</td>
                   <td class="r num mut2">{{ s.durationMs }} ms</td>
                 </tr>
               }

@@ -69,6 +69,8 @@ export interface Chat {
   kind: ChatKind;
   username: string | null;
   initials: string;
+  /** Profile photo as an image URL. The backend does not send one yet, so the list falls back to the initials. */
+  photo?: string | null;
   policy: ChatPolicy;
   lastActivity: string | null;
   lastPreview: string | null;
@@ -217,6 +219,15 @@ export const KIND_LABEL: Record<MessageKind, string> = {
   text: 'Text', document: 'File', photo: 'Photo', video: 'Video', audio: 'Audio', voice: 'Voice',
   sticker: 'Sticker', link: 'Link', contact: 'Contact', other: 'Other',
 };
+
+/**
+ * A message with no file and no link that came back clean: there was nothing to scan.
+ * It is still recorded, but the activity lists leave it out unless asked. A text message
+ * that was flagged is never treated as plain text.
+ */
+export function isPlainText(e: Pick<SecurityEvent, 'messageKind' | 'severity'>): boolean {
+  return e.messageKind === 'text' && e.severity === 'clean';
+}
 
 export const CHAT_KIND_LABEL: Record<ChatKind, string> = {
   private: 'Private', bot: 'Bot', group: 'Group', supergroup: 'Supergroup', channel: 'Channel',

@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AsyncState } from '../../core/async-state';
 import { GuardApi } from '../../core/guard-api.service';
-import type { EventDetail, EventSource, SecurityEvent, Severity } from '../../core/models';
+import { isPlainText, type EventDetail, type EventSource, type SecurityEvent, type Severity } from '../../core/models';
 import { AlertDetails } from '../../shared/alert-details.component';
 import { UiIcon } from '../../shared/icon.component';
 import { LiveActivityFeed } from '../../shared/live-activity-feed.component';
@@ -11,6 +11,10 @@ import { PageHeader } from '../../shared/page-header.component';
 import { UiEmpty, UiError, UiLoading } from '../../shared/states.component';
 
 type SevFilter = 'all' | Severity;
+
+/** Rows shown at most. More are loaded, because plain text messages are filtered out afterwards. */
+const SHOWN = 300;
+const LOADED = 1000;
 
 @Component({
   selector: 'live-activity-page',
@@ -32,6 +36,13 @@ export class LiveActivityPage implements OnInit {
   readonly query = signal('');
   readonly paused = signal(false);
   readonly queued = signal(0);
+  /** Plain text messages (nothing to scan, nothing found) stay out of the list until asked for. */
+  readonly showText = signal(false);
+  readonly hiddenText = computed(() => (this.events.data() ?? []).filter(isPlainText).length);
+  readonly visible = computed(() => {
+    const all = this.events.data() ?? [];
+    return (this.showText() ? all : all.filter((e) => !isPlainText(e))).slice(0, SHOWN);
+  });
 
   readonly monitoring = computed(() => this.api.status()?.monitoring.active ?? false);
   readonly connected = computed(() => this.api.telegram()?.state === 'connected');
@@ -64,7 +75,7 @@ export class LiveActivityPage implements OnInit {
       severity: sev === 'all' ? null : sev,
       source: src === 'all' ? null : src,
       query: this.query() || null,
-      limit: 300,
+      limit: LOADED,
     }));
   }
 
@@ -105,7 +116,7 @@ export class LiveActivityPage implements OnInit {
     if (this.source() !== 'all' && e.source !== this.source()) return;
     const cur = this.events.data() ?? [];
     if (cur.some((x) => x.id === e.id)) return;
-    this.events.data.set([e, ...cur].slice(0, 300));
+    this.events.data.set([e, ...cur].slice(0, LOADED));
     this.liveId.set(e.id);
   }
 }

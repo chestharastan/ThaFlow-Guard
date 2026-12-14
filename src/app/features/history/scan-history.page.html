@@ -28,21 +28,23 @@
   @else if (!visible().length) {
     <ui-empty icon="clock" title="No scans recorded" [text]="query() || source() !== 'all' ? 'Nothing matches the current filters.' : 'Inspected files and links are listed here with their verdicts.'" />
   } @else {
+    <div class="wrap">
     <table class="tbl">
-      <thead><tr><th>When</th><th>Source</th><th>Target</th><th>Verdict</th><th class="c-opt">Summary</th><th class="c-opt r">Size</th><th class="r">Took</th></tr></thead>
+      <thead><tr><th>When</th><th>Source</th><th class="c-target">Target</th><th>Verdict</th><th class="c-sum">Summary</th><th class="c-size r">Size</th><th class="c-took r">Took</th></tr></thead>
       <tbody>
         @for (s of visible(); track s.id) {
           <tr class="click" tabindex="0" (click)="open(s)" (keydown.enter)="open(s)">
             <td class="c-time" [title]="s.scannedAt | fullDate">{{ s.scannedAt | dateTime }}</td>
             <td><span class="badge" [class.ink]="s.source === 'telegram'">{{ sourceLabel[s.source] }}</span></td>
-            <td class="ellip" style="max-width:300px" [class.mono]="s.source === 'manual-url'">{{ s.target }}</td>
+            <td class="c-target" [class.mono]="s.source === 'manual-url'"><span class="ellip cut" [title]="s.target">{{ s.target }}</span></td>
             <td><threat-severity [severity]="s.severity" /></td>
-            <td class="c-opt mut ellip" style="max-width:340px">{{ s.summary }}</td>
-            <td class="c-opt r num">{{ s.size | bytes }}</td>
-            <td class="r num mut2">{{ s.durationMs }} ms</td>
+            <td class="c-sum mut"><span class="ellip cut" [title]="s.summary">{{ s.summary }}</span></td>
+            <td class="c-size r num">{{ s.size | bytes }}</td>
+            <td class="c-took r num mut2">{{ s.durationMs }} ms</td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
   }
 </div>

@@ -1,0 +1,14 @@
+/* ThaOCR inside ThaFlow: the OCR page keeps its own content and loses its own chrome.
+   html.embed is set by embed.js only when the page runs in ThaFlow's frame. */
+html.embed .side,
+html.embed .topbar,
+html.embed .skip{display:none!important}
+html.embed .shell,
+html.embed .shell.collapsed{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
+html.embed .main{min-height:100vh;min-height:100dvh}
+
+/* a narrow pane uses the OCR's phone layout, minus the room it leaves for its bottom tab bar */
+@media(max-width:860px){
+ html.embed .page{padding-bottom:40px}
+ html.embed .toast{bottom:24px}
+}

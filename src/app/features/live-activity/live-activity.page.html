@@ -1,4 +1,4 @@
-<page-header title="Live Activity" subtitle="Every inspected message, newest first. Select a row for the evidence.">
+<page-header title="Live Activity" subtitle="Inspected messages, newest first. Select a row for the evidence.">
   <label class="search">
     <ui-icon name="search" size="s" />
     <input type="search" placeholder="Search chat, sender, file, hash…" [ngModel]="query()" (ngModelChange)="onQuery($event)" aria-label="Search activity">
@@ -28,6 +28,13 @@
   } @else {
     <span class="badge">Telegram not connected</span>
   }
+  @if (hiddenText() > 0) {
+    <span class="grow"></span>
+    <button class="btn sm ghost" type="button" [attr.aria-pressed]="showText()" (click)="showText.set(!showText())" title="Messages with no file and no link, where nothing was found">
+      <ui-icon name="message" size="s" /> {{ showText() ? 'Hide plain text' : 'Show plain text' }}
+      @if (!showText()) { <span class="badge">{{ hiddenText() }}</span> }
+    </button>
+  }
 </div>
 
 <div class="grid g-main wide" [class.single]="!selectedId()">
@@ -36,8 +43,12 @@
     @else if (events.error(); as err) { <ui-error [message]="err" (retry)="load()" /> }
     @else if (!events.data()?.length) {
       <ui-empty icon="activity" title="No activity to show" [text]="query() || severity() !== 'all' || source() !== 'all' ? 'Nothing matches the current filters.' : connected() ? 'Messages in monitored chats appear here as they are inspected.' : 'Connect Telegram and pick chats to monitor; manual scans show up here too.'" />
+    } @else if (!visible().length) {
+      <ui-empty icon="message" title="Only plain text so far" [text]="hiddenText() + ' message' + (hiddenText() === 1 ? '' : 's') + ' had no file or link to scan, and nothing was found. They are recorded but left out of this list.'">
+        <button class="btn" type="button" (click)="showText.set(true)"><ui-icon name="message" /> Show plain text</button>
+      </ui-empty>
     } @else {
-      <live-activity-feed [events]="events.data()!" [selectedId]="selectedId()" [liveId]="liveId()" (select)="open($event)" />
+      <live-activity-feed [events]="visible()" [selectedId]="selectedId()" [liveId]="liveId()" (select)="open($event)" />
     }
   </div>
 

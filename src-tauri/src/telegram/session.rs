@@ -30,6 +30,13 @@ struct PersistedState {
 pub struct GuardSession {
     store: Arc<Store>,
     data: Mutex<SessionData>,
+    /// Identity of the account this session is signed in as, once known.
+    /// grammers asks for it through the `PeerId::self_user()` sentinel.
+    self_id: Mutex<Option<PeerId>>,
+}
+
+fn is_self_user(info: &PeerInfo) -> bool {
+    matches!(info, PeerInfo::User { is_self: Some(true), .. })
 }
 
 impl GuardSession {
@@ -53,13 +60,19 @@ impl GuardSession {
             }
             data.peer_infos = map;
         }
-        GuardSession { store, data: Mutex::new(data) }
+        let self_id = data.peer_infos.values().find(|i| is_self_user(i)).map(|i| i.id());
+        GuardSession { store, data: Mutex::new(data), self_id: Mutex::new(self_id) }
     }
 
-    /// True when an authorisation key exists for the home datacenter, i.e. a
-    /// previous login may still be valid.
-    pub fn looks_authorized(&self) -> bool {
-        let d = self.data.lock().unwrap();
+    /// True when a completed login is stored: the signed-in account is cached
+    /// and the home datacenter has an authorisation key. The key alone is not
+    /// enough, because one is generated on the very first connection, before
+    /// any login.
+    pub fn signed_in(&self) -> bool {
+        if self.self_id.lock().map(|g| g.is_none()).unwrap_or(true) {
+            return false;
+        }
+        let d = self.data.lock().unwrap_or_else(|p| p.into_inner());
         d.dc_options.get(&d.home_dc).map(|o| o.auth_key.is_some()).unwrap_or(false)
     }
 
@@ -107,7 +120,20 @@ impl Session for GuardSession {
     }
 
     fn peer(&self, peer: PeerId) -> BoxFuture<'_, Result<Option<PeerInfo>, Self::Error>> {
-        Box::pin(async move { Ok(self.lock()?.peer_infos.get(&peer).cloned()) })
+        Box::pin(async move {
+            // `self_user()` is a sentinel, not a stored id: resolve it to the
+            // account that signed in, or `None` when nobody has.
+            let key = if peer == PeerId::self_user() {
+                let known = *self.self_id.lock().map_err(|_| GuardSessionError("session lock poisoned".into()))?;
+                match known {
+                    Some(id) => id,
+                    None => return Ok(None),
+                }
+            } else {
+                peer
+            };
+            Ok(self.lock()?.peer_infos.get(&key).cloned())
+        })
     }
 
     fn cache_peer(&self, peer: PeerInfo) -> BoxFuture<'_, Result<(), Self::Error>> {
@@ -118,6 +144,9 @@ impl Session for GuardSession {
                 entry.extend_info(&peer);
                 entry.clone()
             };
+            if is_self_user(&stored) {
+                *self.self_id.lock().map_err(|_| GuardSessionError("session lock poisoned".into()))? = Some(stored.id());
+            }
             let key = serde_json::to_string(&stored.id()).map_err(|e| GuardSessionError(e.to_string()))?;
             let json = serde_json::to_string(&stored).map_err(|e| GuardSessionError(e.to_string()))?;
             self.store.tg_peer_set(&key, &json).map_err(|e| GuardSessionError(e.to_string()))

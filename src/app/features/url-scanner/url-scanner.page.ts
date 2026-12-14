@@ -15,6 +15,15 @@ import { ThreatSeverity } from '../../shared/threat-severity.component';
   imports: [FormsModule, UiIcon, PageHeader, ScanResult, ThreatSeverity, UiEmpty, UiError, UiLoading, TimeAgoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './url-scanner.page.html',
+  styles: `
+    /* The table measures its own card and scrolls inside it as a last resort. */
+    .wrap{overflow-x:auto;container:checks/inline-size}
+    /* Link and Summary share what Verdict (129) and When (100) leave. Their text has
+       no intrinsic width, so a long link truncates instead of widening the table. */
+    .c-link,.c-sum{width:50%;min-width:160px}
+    .cut{display:block;width:0;min-width:100%}
+    @container checks (max-width:699px){.c-sum{display:none}.c-link{width:100%}}
+  `,
 })
 export class UrlScannerPage implements OnInit {
   readonly api = inject(GuardApi);

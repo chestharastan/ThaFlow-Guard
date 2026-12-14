@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AsyncState, errorText } from '../../core/async-state';
 import { GuardApi } from '../../core/guard-api.service';
 import type { ChatPolicy, Settings } from '../../core/models';
@@ -13,7 +14,7 @@ import { UiError, UiLoading } from '../../shared/states.component';
 
 @Component({
   selector: 'settings-page',
-  imports: [FormsModule, UiIcon, PageHeader, UiError, UiLoading],
+  imports: [FormsModule, RouterLink, UiIcon, PageHeader, UiError, UiLoading],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.css',
@@ -84,7 +85,7 @@ export class SettingsPage implements OnInit {
   }
 
   async clearApi(): Promise<void> {
-    const ok = await this.confirm.ask({ title: 'Remove the Telegram API credentials?', text: 'ThaFlow Guard will not be able to connect to Telegram until you add them again.', confirmLabel: 'Remove', danger: true });
+    const ok = await this.confirm.ask({ title: 'Remove the Telegram API credentials?', text: 'ThaFlow will not be able to connect to Telegram until you add them again.', confirmLabel: 'Remove', danger: true });
     if (!ok) return;
     try { await this.api.clearTelegramApiCredentials(); this.toast.show('Credentials removed'); this.load(); this.api.refreshStatus(); }
     catch (e) { this.toast.show(errorText(e)); }

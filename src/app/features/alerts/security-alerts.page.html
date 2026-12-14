@@ -8,7 +8,7 @@
   }
 </page-header>
 
-<div class="grid g-main wide">
+<div class="grid g-main wide" [class.single]="!selected()">
   <div class="card sec">
     @if (alerts.loading() && !alerts.data()) { <ui-loading [rows]="[1,2,3]" /> }
     @else if (alerts.error(); as err) { <ui-error [message]="err" (retry)="load()" /> }
@@ -25,7 +25,7 @@
                 @if (a.acknowledged) { <span class="badge"><ui-icon name="check" size="s" /> Reviewed</span> }
               </div>
               <p class="al-detail break">{{ a.detail }}</p>
-              <p class="small mut">{{ a.chatName }}@if (a.fileName) { · {{ a.fileName }} } · <span [title]="a.createdAt | fullDate">{{ a.createdAt | timeAgo }}</span></p>
+              <p class="small mut break">{{ a.chatName }}@if (a.fileName) { · {{ a.fileName }} } · <span [title]="a.createdAt | fullDate">{{ a.createdAt | timeAgo }}</span></p>
             </div>
             <div class="al-acts">
               <button class="btn sm" type="button" (click)="review(a)"><ui-icon name="eye" size="s" /> Review</button>

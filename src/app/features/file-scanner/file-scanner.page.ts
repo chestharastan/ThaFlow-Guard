@@ -16,6 +16,20 @@ import { ThreatSeverity } from '../../shared/threat-severity.component';
   imports: [UiIcon, PageHeader, ScanResult, ThreatSeverity, UiEmpty, UiError, UiLoading, BytesPipe, TimeAgoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './file-scanner.page.html',
+  styles: `
+    /* The table measures its own card and scrolls inside it as a last resort. */
+    .wrap{overflow-x:auto;container:scans/inline-size}
+    /* File and Summary share what the fixed columns leave (Verdict 129, Size 81,
+       When 100). Their content has no intrinsic width, so a long file name
+       truncates instead of widening the table. */
+    .c-file{width:45%;min-width:200px}
+    .c-sum{width:55%;min-width:160px}
+    .cut{width:0;min-width:100%}
+    .text,.hash{display:block}
+    .min{flex:1;min-width:0}
+    @container scans (max-width:899px){.c-size{display:none}}
+    @container scans (max-width:759px){.c-sum{display:none}.c-file{width:100%}}
+  `,
 })
 export class FileScannerPage implements OnInit, OnDestroy {
   readonly api = inject(GuardApi);

@@ -1,13 +1,16 @@
 [package]
-name = "thaflow-guard"
+# Not "thaflow": an unbundled build (tauri dev) keeps its webview storage in a folder named after the
+# executable, and another ThaFlow desktop project already builds one called "thaflow". The name and the
+# identifier of the app (ThaFlow, com.thareah.thaflow) are set in tauri.conf.json.
+name = "thaflow-desktop"
 version = "0.1.0"
-description = "ThaFlow Guard — Telegram Shield. Desktop security companion in the ThaFlow family."
+description = "ThaFlow — Khmer document OCR and PDF tools, with Guard, the Telegram Shield."
 authors = ["ThaFlow"]
 edition = "2021"
 rust-version = "1.80"
 
 [lib]
-name = "thaflow_guard_lib"
+name = "thaflow_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

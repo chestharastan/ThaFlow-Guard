@@ -29,6 +29,8 @@ pub(crate) struct ConnState {
     pub last_sync: Option<String>,
     pub error: Option<String>,
     pub password_hint: Option<String>,
+    /// A completed login is saved in the store (see `KEY_SIGNED_IN`).
+    pub has_session: bool,
 }
 
 pub struct TelegramService {
@@ -42,14 +44,19 @@ pub struct TelegramService {
 
 pub const KEY_API_ID: &str = "tg_api_id";
 pub const KEY_API_HASH: &str = "tg_api_hash";
+/// Row in `tg_session` written once a login has completed. It is removed with
+/// the rest of the session, so it answers "can this device resume without a
+/// new code?" without loading the whole session.
+pub const KEY_SIGNED_IN: &str = "signed_in";
 
 impl TelegramService {
     pub fn new(app: AppHandle, store: Arc<Store>, guard: Arc<Guard>) -> Arc<Self> {
+        let has_session = Self::backend_available() && store.tg_get(KEY_SIGNED_IN).ok().flatten().is_some();
         Arc::new(TelegramService {
             app,
             store,
             guard,
-            conn: Mutex::new(ConnState::default()),
+            conn: Mutex::new(ConnState { has_session, ..Default::default() }),
             #[cfg(feature = "telegram")]
             live: tokio::sync::Mutex::new(None),
         })
@@ -75,12 +82,24 @@ impl TelegramService {
     }
 
     pub fn set_api_credentials(&self, api_id: i32, api_hash: &str) -> AppResult<()> {
-        if api_id <= 0 || api_hash.trim().len() < 16 {
-            return Err(AppError::Message("Enter the API ID and the 32-character API hash from my.telegram.org.".into()));
+        let api_hash = api_hash.trim().to_ascii_lowercase();
+        if api_id <= 0 {
+            return Err(AppError::Message("The API ID is the number shown as \"App api_id\" on my.telegram.org.".into()));
+        }
+        if api_hash.len() != 32 || !api_hash.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(AppError::Message("The API hash is the 32-character code shown as \"App api_hash\" on my.telegram.org.".into()));
         }
         self.store.set_setting(KEY_API_ID, &api_id.to_string())?;
-        self.store.set_setting(KEY_API_HASH, api_hash.trim())?;
-        self.touch();
+        self.store.set_setting(KEY_API_HASH, &api_hash)?;
+        // A failed attempt with the old credentials is no longer relevant.
+        self.update(|c| {
+            if c.state == TelegramState::Error && !c.has_session {
+                c.state = TelegramState::Disconnected;
+            }
+            if c.state == TelegramState::Disconnected {
+                c.error = None;
+            }
+        });
         Ok(())
     }
 
@@ -110,6 +129,7 @@ impl TelegramService {
             api_configured: self.api_credentials().is_some(),
             password_hint: c.password_hint,
             backend_available: Self::backend_available(),
+            has_session: c.has_session,
         }
     }
 
@@ -155,6 +175,13 @@ impl TelegramService {
         Ok(self.status())
     }
 
+    /// Bring back the saved login without asking for the phone number again.
+    #[cfg(feature = "telegram")]
+    pub async fn reconnect(self: &Arc<Self>) -> AppResult<TelegramStatus> {
+        client::reconnect(self.clone()).await?;
+        Ok(self.status())
+    }
+
     #[cfg(feature = "telegram")]
     pub async fn submit_code(self: &Arc<Self>, code: &str) -> AppResult<TelegramStatus> {
         client::submit_code(self.clone(), code).await?;
@@ -189,6 +216,11 @@ impl TelegramService {
 
     #[cfg(not(feature = "telegram"))]
     pub async fn connect(self: &Arc<Self>, _phone: &str) -> AppResult<TelegramStatus> {
+        Err(AppError::Telegram("This build was compiled without the Telegram client.".into()))
+    }
+
+    #[cfg(not(feature = "telegram"))]
+    pub async fn reconnect(self: &Arc<Self>) -> AppResult<TelegramStatus> {
         Err(AppError::Telegram("This build was compiled without the Telegram client.".into()))
     }
 

@@ -359,6 +359,9 @@ pub struct TelegramStatus {
     pub api_configured: bool,
     pub password_hint: Option<String>,
     pub backend_available: bool,
+    /// A completed login is saved on this device, so the connection can be
+    /// resumed without asking for the phone number and code again.
+    pub has_session: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

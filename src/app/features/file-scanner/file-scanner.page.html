@@ -28,19 +28,21 @@
   @else if (recent.error(); as err) { <ui-error [message]="err" compact (retry)="loadRecent()" /> }
   @else if (!recent.data()?.length) { <ui-empty icon="file-search" title="No files scanned yet" text="Results of manual scans are kept in Scan History." compact /> }
   @else {
+    <div class="wrap">
     <table class="tbl">
-      <thead><tr><th>Verdict</th><th>File</th><th>Summary</th><th class="c-opt r">Size</th><th class="r">When</th></tr></thead>
+      <thead><tr><th>Verdict</th><th class="c-file">File</th><th class="c-sum">Summary</th><th class="c-size r">Size</th><th class="r">When</th></tr></thead>
       <tbody>
         @for (r of recent.data(); track r.id) {
           <tr class="click" tabindex="0" (click)="openRecord(r)" (keydown.enter)="openRecord(r)">
             <td><threat-severity [severity]="r.severity" /></td>
-            <td><div class="doc"><span class="ic"><ui-icon name="file" /></span><div class="min"><b class="ellip">{{ r.target }}</b>@if (r.sha256) { <span class="mono">{{ r.sha256.slice(0, 16) }}…</span> }</div></div></td>
-            <td class="mut ellip" style="max-width:360px">{{ r.summary }}</td>
-            <td class="c-opt r num">{{ r.size | bytes }}</td>
+            <td class="c-file"><div class="doc cut"><span class="ic"><ui-icon name="file" /></span><div class="min"><b class="ellip" [title]="r.target">{{ r.target }}</b>@if (r.sha256) { <span class="mono ellip hash">{{ r.sha256.slice(0, 16) }}…</span> }</div></div></td>
+            <td class="c-sum mut"><span class="ellip cut text" [title]="r.summary">{{ r.summary }}</span></td>
+            <td class="c-size r num">{{ r.size | bytes }}</td>
             <td class="r c-time">{{ r.scannedAt | timeAgo }}</td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
   }
 </div>

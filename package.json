@@ -1,12 +1,16 @@
 {
-  "name": "thaflow-guard",
+  "name": "thaflow",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "app": "tauri build",
+    "sync:ocr": "node scripts/sync-thaocr.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -29,6 +33,11 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@tauri-apps/cli": "^2.13.0",
+    "docx": "9.15.3",
+    "harfbuzzjs": "1.6.4",
+    "onnxruntime-web": "1.31.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2"
   }

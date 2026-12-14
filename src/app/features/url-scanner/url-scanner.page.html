@@ -11,7 +11,7 @@
       Check link
     </button>
   </div>
-  <p class="fine" style="margin-top:10px"><ui-icon name="shield" size="s" /> Analysis is local and offline. ThaFlow Guard does not visit the address.</p>
+  <p class="fine" style="margin-top:10px"><ui-icon name="shield" size="s" /> Analysis is local and offline. ThaFlow does not visit the address.</p>
 </form>
 
 @if (result.error(); as err) {
@@ -27,18 +27,20 @@
   @else if (recent.error(); as err) { <ui-error [message]="err" compact (retry)="loadRecent()" /> }
   @else if (!recent.data()?.length) { <ui-empty icon="link" title="No links checked yet" text="Paste a link above to inspect it." compact /> }
   @else {
+    <div class="wrap">
     <table class="tbl">
-      <thead><tr><th>Verdict</th><th>Link</th><th>Summary</th><th class="r">When</th></tr></thead>
+      <thead><tr><th>Verdict</th><th class="c-link">Link</th><th class="c-sum">Summary</th><th class="r">When</th></tr></thead>
       <tbody>
         @for (r of recent.data(); track r.id) {
           <tr class="click" tabindex="0" (click)="recheck(r)" (keydown.enter)="recheck(r)">
             <td><threat-severity [severity]="r.severity" /></td>
-            <td class="mono ellip" style="max-width:380px">{{ r.target }}</td>
-            <td class="mut ellip" style="max-width:360px">{{ r.summary }}</td>
+            <td class="c-link mono"><span class="ellip cut" [title]="r.target">{{ r.target }}</span></td>
+            <td class="c-sum mut"><span class="ellip cut" [title]="r.summary">{{ r.summary }}</span></td>
             <td class="r c-time">{{ r.scannedAt | timeAgo }}</td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
   }
 </div>

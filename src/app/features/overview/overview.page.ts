@@ -3,8 +3,9 @@ import { Router, RouterLink } from '@angular/router';
 import { AsyncState, errorText } from '../../core/async-state';
 import { TimeAgoPipe } from '../../core/format';
 import { GuardApi } from '../../core/guard-api.service';
-import type { SecurityEvent } from '../../core/models';
+import { isPlainText, type SecurityEvent } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { OcrHost } from '../ocr/ocr-host.service';
 import { UiIcon } from '../../shared/icon.component';
 import { LiveActivityFeed } from '../../shared/live-activity-feed.component';
 import { PageHeader } from '../../shared/page-header.component';
@@ -20,6 +21,7 @@ import { SecuritySummary } from './security-summary.component';
 })
 export class OverviewPage implements OnInit {
   readonly api = inject(GuardApi);
+  readonly ocr = inject(OcrHost);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -34,7 +36,7 @@ export class OverviewPage implements OnInit {
   constructor() {
     effect(() => {
       const live = this.api.liveEvent();
-      if (!live) return;
+      if (!live || isPlainText(live.event)) return;
       const cur = this.recent.data() ?? [];
       if (cur.some((e) => e.id === live.event.id)) return;
       this.recent.data.set([live.event, ...cur].slice(0, 8));
@@ -46,7 +48,8 @@ export class OverviewPage implements OnInit {
 
   load(): void {
     this.api.refreshStatus();
-    this.recent.run(() => this.api.listEvents({ limit: 8 }));
+    // Plain text messages are left out here, so look as far back as the backend allows for the eight rows shown.
+    this.recent.run(async () => (await this.api.listEvents({ limit: 1000 })).filter((e) => !isPlainText(e)).slice(0, 8));
   }
 
   async toggleMonitoring(): Promise<void> {

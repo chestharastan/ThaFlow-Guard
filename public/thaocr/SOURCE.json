@@ -1,0 +1,8 @@
+{
+  "project": "ThaOCR (ThaFlow-OCR)",
+  "commit": "8ae44a17c91252aede931bf2dbf1548a95819163",
+  "subject": "Phone pages fit 375 px; every download size comes from one plan",
+  "committedAt": "2026-11-24T17:06:35+07:00",
+  "uncommittedChanges": false,
+  "note": "Copied by scripts/sync-thaocr.mjs. Do not edit here: change ThaOCR, then run \"npm run sync:ocr\"."
+}

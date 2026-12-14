@@ -9,11 +9,12 @@
       </div>
     }
     <app-header />
-    <div class="scroller">
+    <div class="scroller" [class.off]="ocr.active()">
       <main class="page enter" id="view" tabindex="-1">
         <router-outlet />
       </main>
     </div>
+    @if (ocr.needed()) { <ocr-frame /> }
   </div>
 </div>
 

@@ -13,7 +13,8 @@ pub enum AppError {
     Io(#[from] std::io::Error),
     #[error("serialisation error: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("telegram: {0}")]
+    /// Already a full sentence written for the user; shown as is.
+    #[error("{0}")]
     Telegram(String),
     #[error("not found: {0}")]
     NotFound(String),

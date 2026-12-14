@@ -95,7 +95,7 @@ import { UiIcon } from '../../shared/icon.component';
                   }
                 </div>
               </form>
-              <p class="fine"><ui-icon name="lock" size="s" /> The session key is stored in ThaFlow Guard's local database on this device. Your password is sent to Telegram only and never saved.</p>
+              <p class="fine"><ui-icon name="lock" size="s" /> The session key is stored in ThaFlow's local database on this device. Your password is sent to Telegram only and never saved.</p>
             </div>
           }
         }
@@ -148,7 +148,7 @@ export class TelegramConnection {
   readonly subline = computed(() => {
     const t = this.status();
     switch (t?.state) {
-      case 'connected': return 'ThaFlow Guard is signed in as a Telegram session and can inspect new messages in the chats you choose.';
+      case 'connected': return 'ThaFlow is signed in as a Telegram session and can inspect new messages in the chats you choose.';
       case 'error': return t.error ?? 'Something went wrong while talking to Telegram.';
       case 'awaitingCode': return 'Telegram sent a code to your other signed-in devices.';
       case 'awaitingPassword': return 'Your account has two-step verification enabled.';

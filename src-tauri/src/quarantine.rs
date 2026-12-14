@@ -138,7 +138,7 @@ fn default_restore_dir() -> PathBuf {
     dirs::download_dir()
         .or_else(dirs::home_dir)
         .unwrap_or_else(std::env::temp_dir)
-        .join("ThaFlow Guard restored")
+        .join("ThaFlow restored")
 }
 
 fn unique_path(p: &Path) -> PathBuf {

@@ -1,4 +1,4 @@
-//! ThaFlow Guard — Telegram Shield. Tauri v2 backend.
+//! ThaFlow — the document tools (ThaOCR) and Guard (Telegram Shield) in one desktop app. Tauri v2 backend.
 //!
 //! Layout:
 //! - `models`     shared data types (mirrored in Angular)
@@ -8,15 +8,19 @@
 //! - `monitor`    the inspection pipeline and status model
 //! - `telegram`   connection state machine and MTProto client
 //! - `commands`   the Tauri command surface
+//! - `tools`      desktop bridges for the document tools: save dialog, dropped files
+//! - `legacy`     one-time adoption of the data kept under the old "ThaFlow Guard" identifier
 
 pub mod commands;
 pub mod db;
 pub mod error;
+pub mod legacy;
 pub mod models;
 pub mod monitor;
 pub mod quarantine;
 pub mod scanner;
 pub mod telegram;
+pub mod tools;
 
 use std::sync::Arc;
 
@@ -26,6 +30,7 @@ use crate::db::Store;
 use crate::monitor::Guard;
 use crate::scanner::ScanEngine;
 use crate::telegram::TelegramService;
+use crate::tools::DroppedFiles;
 
 pub struct AppState {
     pub store: Arc<Store>,
@@ -44,6 +49,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
+            adopt_legacy_data(app.config().identifier.as_str(), &data_dir);
+            app.manage(DroppedFiles::default());
             let store = Arc::new(Store::open(&data_dir)?);
             let engine = Arc::new(ScanEngine::new());
             let guard = Arc::new(Guard::new(app.handle().clone(), store.clone(), engine.clone())?);
@@ -62,11 +69,23 @@ pub fn run() {
             });
             Ok(())
         })
+        // file drops are remembered so the document tools can read what was dropped, and nothing else
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(drop) = event {
+                window.state::<DroppedFiles>().observe(drop);
+            }
+        })
+        .on_webview_event(|webview, event| {
+            if let tauri::WebviewEvent::DragDrop(drop) = event {
+                webview.state::<DroppedFiles>().observe(drop);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_app_info,
             commands::get_protection_status,
             commands::get_telegram_status,
             commands::telegram_connect,
+            commands::telegram_reconnect,
             commands::telegram_submit_code,
             commands::telegram_submit_password,
             commands::telegram_disconnect,
@@ -91,7 +110,25 @@ pub fn run() {
             commands::set_telegram_api_credentials,
             commands::clear_telegram_api_credentials,
             commands::clear_history,
+            tools::save_export,
+            tools::read_dropped_file,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running ThaFlow Guard");
+        .expect("error while running ThaFlow");
+}
+
+/// The app was renamed from "ThaFlow Guard": bring its data along on the first launch. Only the real
+/// identifier adopts it, so a development build under another identifier starts clean and never
+/// shares a Telegram session with the installed app. A failure is logged and the app starts empty;
+/// the old folder is never changed either way.
+fn adopt_legacy_data(identifier: &str, data_dir: &std::path::Path) {
+    if identifier != legacy::IDENTIFIER {
+        return;
+    }
+    let Some(legacy_dir) = data_dir.parent().map(|p| p.join(legacy::LEGACY_IDENTIFIER)) else { return };
+    match legacy::adopt_legacy_data(data_dir, &legacy_dir) {
+        Ok(true) => log::info!("adopted the ThaFlow Guard data from {}", legacy_dir.display()),
+        Ok(false) => {}
+        Err(e) => log::error!("could not adopt the ThaFlow Guard data from {}: {e}", legacy_dir.display()),
+    }
 }
